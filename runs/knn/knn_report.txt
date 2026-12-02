@@ -1,0 +1,19 @@
+Best params: {'kneighborsclassifier__n_neighbors': 9, 'kneighborsclassifier__weights': 'distance'}
+CV macro-F1: 0.692
+
+              precision    recall  f1-score   support
+
+         low      0.722     0.722     0.722        18
+      medium      0.583     0.538     0.560        26
+        high      0.682     0.750     0.714        20
+
+    accuracy                          0.656        64
+   macro avg      0.662     0.670     0.666        64
+weighted avg      0.653     0.656     0.654        64
+
+
+              model  test_accuracy  test_macro_f1
+                KNN          0.656          0.666
+          SVM (RBF)          0.594          0.589
+      Random Forest          0.562          0.567
+Logistic Regression          0.703          0.710

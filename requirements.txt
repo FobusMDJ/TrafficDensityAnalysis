@@ -1,0 +1,12 @@
+# Install PyTorch FIRST for your GPU/CUDA from https://pytorch.org (e.g. CUDA 12.8 build),
+# then:  python -m pip install -r requirements.txt
+ultralytics>=8.4.0
+opencv-python>=4.8
+numpy
+pandas
+scikit-learn
+joblib
+matplotlib
+streamlit
+pillow
+huggingface_hub>=1.5,<2.0

@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*-env/
+
+# Datasets (large; recreate with scripts/download_datasets.py + scripts/convert_uvh26.py)
+data/detector/raw/
+data/detector/yolo/
+data/detector/yolo_coco_eval/
+data/congestion/labeled/
+*.cache
+
+# Model weights: keep only our fine-tuned detector
+*.pt
+!models/vehicle_detector.pt
+
+# Generated outputs (videos, live sessions, logs)
+outputs/
+runs/logs/
+runs/eval/finetuned_data.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
