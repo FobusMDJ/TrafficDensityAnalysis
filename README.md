@@ -57,6 +57,7 @@ app.py                         Streamlit web app (image / video upload)
 src/
   traffic.py                   features, KNN helpers, image + video analysis
   live.py                      live stream reader + continuous analyser
+  signal_model.py              stochastic model of N(t): Poisson / M/G/∞ fit, tests, simulation
 scripts/
   download_datasets.py         downloads the UVH-26 subset (~17 GB)
   convert_uvh26.py             UVH-26 → YOLO format, 6 classes, train/val/test_day split
@@ -113,6 +114,14 @@ Opens http://localhost:8501. Upload a road image or video.
   speed index, queue length, level), charts, CSV download. Results are also saved in `outputs/`.
 - Optional: restrict analysis to a road polygon from the sidebar.
 
+### Live camera in the web app
+
+In the app's sidebar choose **Mode → Live camera**, paste the phone's stream address (e.g. `http://192.168.1.5:8080/video`)
+and press **Start**. You get a live annotated preview, congestion level, count, occupancy, queue, unique vehicles,
+speed index and a chart that updates every few seconds; **Snapshot** and **Record video** work as in the script.
+Press **Stop** to save the session (`outputs/live/<date_time>/`) and see its summary and the N(t) signal model.
+The preview is a few frames per second; for the smoothest view use the separate script below.
+
 ### Live camera (Android phone)
 
 1. Install **IP Webcam** on the phone. Put phone and PC on the **same Wi-Fi**. Tap **Start server** and note the address.
@@ -131,6 +140,22 @@ Each session is saved to `outputs/live/<date_time>/`:
 If it cannot connect, open the same address in the PC's browser first: if that fails, it is a network or firewall issue.
 
 ---
+
+## Signal model: N(t) as a Poisson process
+
+Every analysed video (web app) and every live session also gets a **stochastic signal model** of the
+vehicle-count signal N(t) (vehicles in the zone), saved as `signal_model.json` + `signal_model.png`
+(`outputs/<video>_signal/` or the live session folder). `src/signal_model.py`:
+
+1. **Signal:** N(t) sampled at 1 Hz.
+2. **Characterise:** mean, variance, dispersion index Var/Mean (= 1 for Poisson), autocorrelation R(τ),
+   decorrelation time (R < 1/e), stationarity (Kruskal–Wallis across 4 segments), repeating cycle (ACF peak, e.g. a traffic light).
+3. **Fit:** Poisson(λ̂ = mean); chi-square goodness of fit and index-of-dispersion test on decorrelated samples.
+4. **Theory check (M/G/∞, Little’s law):** arrival rate (new track IDs) × mean time in view should equal mean N.
+5. **Simulate:** M/G/∞ with the fitted arrival rate and observed times in view; real vs simulated N(t), histogram and R(τ).
+
+Verdict: Poisson fits / over-dispersed (bursty, platoons) / under-dispersed (regular). Needs ≥ 50 independent
+samples, so record **10+ minutes** for a reliable test; shorter clips get statistics only.
 
 ## Reproduce the training (optional)
 

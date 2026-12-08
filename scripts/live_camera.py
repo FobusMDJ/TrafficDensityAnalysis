@@ -73,6 +73,7 @@ def main():
         d = live.close()
         cv2.destroyAllWindows()
         print("Session saved to", d)
+        print("Signal model N(t):", getattr(live, "signal_model", {}).get("verdict", "n/a"))
 
 if __name__ == "__main__":
     main()

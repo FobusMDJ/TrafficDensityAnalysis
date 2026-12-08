@@ -10,3 +10,4 @@ matplotlib
 streamlit
 pillow
 huggingface_hub>=1.5,<2.0
+scipy

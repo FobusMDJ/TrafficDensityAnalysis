@@ -83,6 +83,7 @@ class LiveAnalyzer:
         self.recording = False
         self.fps_hist = deque(maxlen=30)
         self.last_state = {}
+        self.series_t, self.series_N, self.spans = [], [], {}   # for the stochastic signal model
 
     # -------------------------------------------------- per frame
     def process(self, frame, t):
@@ -95,12 +96,14 @@ class LiveAnalyzer:
                              imgsz=self.imgsz, verbose=False)[0]
         xyxy, cls, _, ids = boxes_from_result(r)
         feats, keep = frame_features(xyxy, cls, frame.shape, zmask=self.zmask)
+        self.series_t.append(t - self.start); self.series_N.append(feats["vehicle_count"])
 
         speeds, queued = [], []
         if ids is not None:
             for i in keep:
                 tid, c = int(ids[i]), cls[i]
                 tr = self.tracks.setdefault(tid, _Track(c)); tr.last_seen = t
+                sp = self.spans.setdefault(tid, [t - self.start, t - self.start, c]); sp[1] = t - self.start
                 self.unique.setdefault(tid, c)
                 x1, y1, x2, y2 = xyxy[i]
                 tr.hist.append((t, (x1 + x2) / 2, y2, max(y2 - y1, 1.0)))
@@ -220,4 +223,10 @@ class LiveAnalyzer:
             self._close_window(time.time(), None, None, None, None, None)
         self._write_summary(final=True)
         if self._csv: self._csv.close()
+        try:                                   # stochastic signal model of N(t) for the session
+            from src.signal_model import model_poisson
+            self.signal_model = model_poisson(self.series_t, self.series_N, list(self.spans.values()),
+                                              out_dir=self.dir, name="live session")
+        except Exception as e:
+            self.signal_model = {"verdict": f"signal model failed: {e}"}
         return self.dir

@@ -171,6 +171,7 @@ def analyze_video(model, src, out_path=None, knn=None, zone=None, conf=0.3, imgs
 
     zmask = zone_mask((H, W), zone)
     tracks, unique = {}, {}
+    series_t, series_N, spans = [], [], {}      # for the stochastic signal model
     win_frames = max(1, int(round(window_s * fps)))
     win, rows = [], []
     model.predictor = None                   # reset tracker state between videos
@@ -183,11 +184,13 @@ def analyze_video(model, src, out_path=None, knn=None, zone=None, conf=0.3, imgs
         r = model.track(frame, persist=True, tracker=tracker, conf=conf, imgsz=imgsz, verbose=False)[0]
         xyxy, cls, _, ids = boxes_from_result(r)
         feats, keep = frame_features(xyxy, cls, frame.shape, zmask=zmask)
+        series_t.append(t); series_N.append(feats["vehicle_count"])
 
         speeds, queued = [], []
         if ids is not None:
             for i in keep:
                 tid = int(ids[i]); c = cls[i]
+                sp = spans.setdefault(tid, [t, t, c]); sp[1] = t
                 tr = tracks.setdefault(tid, _Track(c))
                 unique.setdefault(tid, c)
                 x1, y1, x2, y2 = xyxy[i]
@@ -243,7 +246,8 @@ def analyze_video(model, src, out_path=None, knn=None, zone=None, conf=0.3, imgs
     for c in unique.values():
         by_class[c] = by_class.get(c, 0) + 1
     return {"windows": rows, "unique_by_class": by_class, "unique_total": len(unique),
-            "free_flow_bl_per_s": round(free_flow, 3), "fps": fps, "frames": idx}
+            "free_flow_bl_per_s": round(free_flow, 3), "fps": fps, "frames": idx,
+            "series": {"t": series_t, "N": series_N}, "track_spans": [tuple(v) for v in spans.values()]}
 
 
 def _close_window(win, t_end, window_s, knn):
